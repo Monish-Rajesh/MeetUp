@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meet Up — Meeting Summarizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --black:    #0a0a0a;
+    --deep:     #111111;
+    --surface:  #181818;
+    --raised:   #222222;
+    --border:   #2e2e2e;
+    --border2:  #3a3a3a;
+    --orange:   #f05a00;
+    --orange2:  #ff7a2f;
+    --orange-dim: rgba(240,90,0,0.12);
+    --white:    #f0ece4;
+    --muted:    #888;
+    --muted2:   #555;
+    --green:    #3ecf8e;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── LAYOUT ───────────────────────── */
+  .app {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 2rem 6rem;
+  }
+
+  /* ── NAV ──────────────────────────── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2rem 2rem;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 3px;
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .nav-logo span { color: var(--orange); }
+
+  .nav-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border2);
+    padding: 5px 12px;
+    border-radius: 2px;
+  }
+
+  /* ── HERO ─────────────────────────── */
+  .hero {
+    padding: 3rem 0 4rem;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: var(--orange);
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 10vw, 7.5rem);
+    line-height: 0.92;
+    letter-spacing: 2px;
+    color: var(--white);
+    margin-bottom: 1.5rem;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--orange);
+    display: block;
+  }
+
+  .hero-desc {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 380px;
+    font-weight: 300;
+    border-left: 2px solid var(--orange);
+    padding-left: 1.2rem;
+    margin-bottom: 3rem;
+  }
+
+  /* Stats row */
+  .hero-stats {
+    display: flex;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat {
+    flex: 1;
+    padding: 1.2rem 1.5rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat:last-child { border-right: none; }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--white);
+    letter-spacing: 1px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── DIVIDER ──────────────────────── */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 3rem 0 2rem;
+  }
+
+  .divider-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    white-space: nowrap;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── UPLOAD ZONE ──────────────────── */
+  .upload-zone {
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    padding: 3.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--orange-dim) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-zone:hover::before,
+  .upload-zone.drag-over::before { opacity: 1; }
+
+  .upload-zone:hover,
+  .upload-zone.drag-over {
+    border-color: var(--orange);
+  }
+
+  /* Corner accents */
+  .upload-zone::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 80px; height: 80px;
+    border-bottom: 2px solid var(--orange);
+    border-right: 2px solid var(--orange);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-zone:hover::after,
+  .upload-zone.drag-over::after { opacity: 0.4; }
+
+  .upload-icon-wrap {
+    width: 72px;
+    height: 72px;
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .upload-icon-wrap i {
+    font-size: 32px;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .upload-zone:hover .upload-icon-wrap,
+  .upload-zone.drag-over .upload-icon-wrap {
+    border-color: var(--orange);
+  }
+
+  .upload-zone:hover .upload-icon-wrap i,
+  .upload-zone.drag-over .upload-icon-wrap i {
+    color: var(--orange);
+  }
+
+  .upload-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    color: var(--white);
+    margin-bottom: 0.4rem;
+  }
+
+  .upload-sub {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 1.8rem;
+  }
+
+  .btn-browse {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--orange);
+    color: var(--black);
+    border: none;
+    padding: 12px 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-browse:hover { background: var(--orange2); transform: translateY(-1px); }
+  .btn-browse:active { transform: scale(0.97); }
+
+  #file-input { display: none; }
+
+  /* ── FILE INFO ────────────────────── */
+  .file-info {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .file-info.visible { display: flex; }
+
+  .file-icon-box {
+    width: 46px;
+    height: 46px;
+    background: var(--raised);
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .file-icon-box.audio { color: var(--orange); }
+  .file-icon-box.video { color: var(--orange2); }
+
+  .file-details { flex: 1; }
+  .file-name { font-size: 14px; font-weight: 500; color: var(--white); }
+  .file-size { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'Space Mono', monospace; }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--muted2);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s;
+  }
+  .remove-btn:hover { color: var(--orange); }
+
+  /* ── MAIN CTA ─────────────────────── */
+  .cta-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+
+  .btn-summarize {
+    background: var(--white);
+    color: var(--black);
+    border: none;
+    padding: 16px 52px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s, transform 0.1s;
+    position: relative;
+  }
+
+  .btn-summarize::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; right: -4px;
+    width: 100%; height: 100%;
+    border: 1px solid var(--orange);
+    transition: bottom 0.15s, right 0.15s;
+    pointer-events: none;
+  }
+
+  .btn-summarize:not(:disabled):hover {
+    background: var(--orange);
+    color: var(--black);
+    transform: translate(-2px, -2px);
+  }
+
+  .btn-summarize:not(:disabled):hover::after {
+    bottom: -6px; right: -6px;
+  }
+
+  .btn-summarize:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-summarize:disabled::after { opacity: 0; }
+
+  /* ── ERROR ────────────────────────── */
+  .error-box {
+    display: none;
+    align-items: flex-start;
+    gap: 12px;
+    background: rgba(220, 60, 60, 0.08);
+    border: 1px solid rgba(220, 60, 60, 0.35);
+    padding: 1rem 1.25rem;
+    color: #e07070;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+  }
+  .error-box.visible { display: flex; }
+  .error-box i { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── LOADING ──────────────────────── */
+  .loading-bar { display: none; margin-bottom: 2rem; }
+  .loading-bar.visible { display: block; }
+
+  .loading-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bar-track {
+    height: 2px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--orange);
+    width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 12px var(--orange);
+  }
+
+  /* ── RESULTS ──────────────────────── */
+  .results { display: none; flex-direction: column; gap: 1px; }
+  .results.visible { display: flex; }
+
+  .result-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .result-section + .result-section { margin-top: 12px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--raised);
+  }
+
+  .section-icon {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--orange);
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .section-body { padding: 1.5rem 1.25rem; }
+
+  /* Meta grid */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .meta-card {
+    background: var(--surface);
+    padding: 1.2rem 1rem;
+    text-align: center;
+  }
+
+  .meta-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--white);
+    display: block;
+    letter-spacing: 1px;
+  }
+
+  .meta-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* Tag */
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--orange);
+    background: var(--orange-dim);
+    border: 1px solid rgba(240,90,0,0.25);
+    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+  }
+
+  /* Summary */
+  .summary-text {
+    font-size: 15px;
+    line-height: 1.9;
+    color: #b8b0a4;
+    font-weight: 300;
+  }
+
+  /* Key points */
+  .key-points ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .key-points ul li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #b8b0a4;
+    font-weight: 300;
+  }
+
+  .kp-dot {
+    width: 5px;
+    height: 5px;
+    background: var(--orange);
+    margin-top: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Action items */
+  .action-items ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .action-items ul li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #b8b0a4;
+    font-weight: 300;
+  }
+
+  .ai-check {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    background: var(--raised);
+  }
+  .ai-check i { font-size: 10px; color: var(--green); }
+
+  /* Copy bar */
+  .copy-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    padding: 5px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* Participants */
+  .participants-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .participant-chip {
+    background: var(--raised);
+    border: 1px solid var(--border2);
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .participant-chip i { font-size: 13px; color: var(--orange); }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid rgba(240,90,0,0.25);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── FOOTER ───────────────────────── */
+  footer {
+    margin-top: 5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    color: var(--muted2);
+  }
+
+  .footer-brand span { color: var(--orange); }
+
+  .footer-note {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted2);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  /* ── RESPONSIVE ───────────────────── */
+  @media (max-width: 600px) {
+    nav, .app { padding-left: 1.2rem; padding-right: 1.2rem; }
+    h1 { font-size: 3.5rem; }
+    .meta-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero-stats { flex-wrap: wrap; }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="#">Meet<span>Up</span></a>
+  <span class="nav-badge">AI Meeting Tool</span>
+</nav>
+
+<div class="app">
+
+  <!-- HERO -->
+  <div class="hero">
+    <p class="hero-eyebrow">Powered by Groq Whisper</p>
+    <h1>Turn Meetings<em>Into Action.</em></h1>
+    <p class="hero-desc">Upload your recording. Get a crisp summary, key decisions, and action items — in seconds.</p>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-val">25MB</div>
+        <div class="stat-label">Max File Size</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">MP4</div>
+        <div class="stat-label">Supported</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">AI</div>
+        <div class="stat-label">Transcription</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">~30s</div>
+        <div class="stat-label">Avg. Time</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD SECTION -->
+  <div class="section-divider">
+    <span class="divider-label">01 — Upload</span>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="upload-icon-wrap">
+      <i class="ti ti-cloud-upload"></i>
+    </div>
+    <p class="upload-title">Drop Your Meeting File</p>
+    <p class="upload-sub">MP3 · MP4 · M4A · WAV · WebM &nbsp;·&nbsp; Max 25MB</p>
+    <button class="btn-browse" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+      <i class="ti ti-folder-open"></i> Browse Files
+    </button>
+    <input type="file" id="file-input" accept=".mp3,.mp4,.m4a,.wav,.webm,audio/*,video/*">
+  </div>
+
+  <div class="file-info" id="file-info">
+    <div class="file-icon-box" id="file-icon-box">
+      <i class="ti ti-music"></i>
+    </div>
+    <div class="file-details">
+      <div class="file-name" id="file-name">—</div>
+      <div class="file-size" id="file-size">—</div>
+    </div>
+    <button class="remove-btn" onclick="removeFile()" aria-label="Remove file">
+      <i class="ti ti-x"></i>
+    </button>
+  </div>
+
+  <!-- PROCESS SECTION -->
+  <div class="section-divider" style="margin-top: 2rem;">
+    <span class="divider-label">02 — Process</span>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="cta-row">
+    <button class="btn-summarize" id="summarize-btn" onclick="summarize()" disabled>
+      <i class="ti ti-sparkles"></i> Summarize Meeting
+    </button>
+  </div>
+
+  <div class="error-box" id="error-box">
+    <i class="ti ti-alert-circle"></i>
+    <span id="error-msg">Something went wrong.</span>
+  </div>
+
+  <div class="loading-bar" id="loading-bar">
+    <div class="loading-label">
+      <span class="spinner"></span>
+      <span id="loading-label-text">Analyzing your meeting...</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div class="results" id="results">
+
+    <div class="section-divider">
+      <span class="divider-label">03 — Results</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Overview -->
+    <div class="result-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="ti ti-info-circle"></i></div>
+        <span class="section-title">Meeting Overview</span>
+        <span class="tag" id="file-type-tag"><i class="ti ti-file"></i> File</span>
+      </div>
+      <div class="meta-grid" id="meta-grid">
+        <div class="meta-card">
+          <span class="meta-value" id="meta-duration">—</span>
+          <span class="meta-label">Duration</span>
+        </div>
+        <div class="meta-card">
+          <span class="meta-value" id="meta-type">—</span>
+          <span class="meta-label">File Type</span>
+        </div>
+        <div class="meta-card">
+          <span class="meta-value" id="meta-size">—</span>
+          <span class="meta-label">File Size</span>
+        </div>
+        <div class="meta-card">
+          <span class="meta-value" id="meta-words">—</span>
+          <span class="meta-label">Words</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="result-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="ti ti-align-left"></i></div>
+        <span class="section-title">Summary</span>
+      </div>
+      <div class="section-body">
+        <p class="summary-text" id="summary-text">Loading...</p>
+      </div>
+      <div class="copy-bar">
+        <button class="copy-btn" onclick="copyText('summary-text')"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- Key Points -->
+    <div class="result-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="ti ti-bulb"></i></div>
+        <span class="section-title">Key Points</span>
+      </div>
+      <div class="section-body key-points">
+        <ul id="key-points-list"></ul>
+      </div>
+      <div class="copy-bar">
+        <button class="copy-btn" onclick="copyList('key-points-list')"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- Action Items -->
+    <div class="result-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="ti ti-checkbox"></i></div>
+        <span class="section-title">Action Items</span>
+      </div>
+      <div class="section-body action-items">
+        <ul id="action-items-list"></ul>
+      </div>
+    </div>
+
+    <!-- Participants -->
+    <div class="result-section" id="participants-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="ti ti-users"></i></div>
+        <span class="section-title">Participants Mentioned</span>
+      </div>
+      <div class="section-body">
+        <div class="participants-list" id="participants-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <footer>
+    <span class="footer-brand">Meet<span>Up</span></span>
+    <span class="footer-note">AI-Powered · Private · Fast</span>
+  </footer>
+
+</div><!-- /app -->
+
+<script>
+let selectedFile = null;
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const fileInfo = document.getElementById('file-info');
+const fileName = document.getElementById('file-name');
+const fileSize = document.getElementById('file-size');
+const fileIconBox = document.getElementById('file-icon-box');
+const summarizeBtn = document.getElementById('summarize-btn');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  const allowed = ['mp3','mp4','m4a','wav','webm'];
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!allowed.includes(ext)) { showError('Unsupported file type. Please use MP3, MP4, M4A, WAV, or WebM.'); return; }
+  if (file.size > 24.9 * 1024 * 1024) { showError('File too large. Groq Whisper only accepts files up to 25MB. Please compress or trim your recording.'); return; }
+  hideError();
+  selectedFile = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = formatSize(file.size);
+  const isVideo = ['mp4','webm'].includes(ext);
+  fileIconBox.className = 'file-icon-box ' + (isVideo ? 'video' : 'audio');
+  fileIconBox.innerHTML = `<i class="ti ti-${isVideo ? 'video' : 'music'}" aria-hidden="true"></i>`;
+  fileInfo.classList.add('visible');
+  dropZone.style.display = 'none';
+  checkReady();
+}
+
+function removeFile() {
+  selectedFile = null;
+  fileInfo.classList.remove('visible');
+  dropZone.style.display = '';
+  fileInput.value = '';
+  document.getElementById('results').classList.remove('visible');
+  checkReady();
+}
+
+function checkReady() {
+  summarizeBtn.disabled = !selectedFile;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function formatDuration(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s}s`;
+}
+
+function showError(msg) {
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-box').classList.add('visible');
+}
+function hideError() { document.getElementById('error-box').classList.remove('visible'); }
+
+function setProgress(pct, label) {
+  document.getElementById('bar-fill').style.width = pct + '%';
+  if (label) document.getElementById('loading-label-text').textContent = label;
+}
+
+function copyText(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent).then(() => {
+    const btn = event.currentTarget;
+    btn.innerHTML = '<i class="ti ti-check"></i> Copied!';
+    setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy"></i> Copy'; }, 1500);
+  });
+}
+
+function copyList(id) {
+  const items = [...document.getElementById(id).querySelectorAll('li')].map((li, i) => `${i+1}. ${li.querySelector('span') ? li.querySelector('span').textContent : li.textContent}`).join('\n');
+  navigator.clipboard.writeText(items).then(() => {
+    const btn = event.currentTarget;
+    btn.innerHTML = '<i class="ti ti-check"></i> Copied!';
+    setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy"></i> Copy'; }, 1500);
+  });
+}
+
+async function getAudioDuration(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const media = document.createElement(file.type.startsWith('video') ? 'video' : 'audio');
+    media.src = url;
+    media.addEventListener('loadedmetadata', () => {
+      URL.revokeObjectURL(url);
+      resolve(isFinite(media.duration) ? media.duration : null);
+    });
+    media.addEventListener('error', () => { URL.revokeObjectURL(url); resolve(null); });
+    setTimeout(() => resolve(null), 5000);
+  });
+}
+
+async function summarize() {
+  hideError();
+  if (!selectedFile) return;
+
+  summarizeBtn.disabled = true;
+  summarizeBtn.innerHTML = '<span class="spinner"></span> Processing...';
+
+  const loadingBar = document.getElementById('loading-bar');
+  loadingBar.classList.add('visible');
+  setProgress(20, 'Uploading meeting...');
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+
+  try {
+    const response = await fetch('/summarize', { method: 'POST', body: formData });
+    const text = await response.text();
+
+    if (!text || !text.trim()) {
+      throw new Error('Empty server response. Check your terminal and ensure GROQ_API_KEY is set in your .env');
+    }
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      console.error('Raw server response:', text);
+      throw new Error('Server returned invalid JSON. Raw response logged to console.');
+    }
+
+    if (!response.ok) throw new Error(data.error || `Server error (HTTP ${response.status})`);
+
+    setProgress(80, 'Generating summary...');
+    const duration = await getAudioDuration(selectedFile);
+    setProgress(100, 'Done!');
+
+    setTimeout(() => {
+      loadingBar.classList.remove('visible');
+      renderResults(data, duration);
+      resetBtn();
+    }, 500);
+
+  } catch (e) {
+    showError(e.message);
+    loadingBar.classList.remove('visible');
+    resetBtn();
+  }
+}
+
+function renderResults(data, duration) {
+  const ext = selectedFile.name.split('.').pop().toUpperCase();
+  const isVideo = ['MP4','WEBM'].includes(ext);
+
+  document.getElementById('meta-duration').textContent = duration ? formatDuration(duration) : '—';
+  document.getElementById('meta-type').textContent = ext;
+  document.getElementById('meta-size').textContent = formatSize(selectedFile.size);
+  document.getElementById('meta-words').textContent = data.estimatedWordCount ? data.estimatedWordCount.toLocaleString() : '—';
+
+  const tag = document.getElementById('file-type-tag');
+  tag.innerHTML = `<i class="ti ti-${isVideo ? 'video' : 'music'}"></i> ${isVideo ? 'Video' : 'Audio'}`;
+
+  document.getElementById('summary-text').textContent = data.summary || 'No summary available.';
+
+  const kpList = document.getElementById('key-points-list');
+  kpList.innerHTML = '';
+  (data.keyPoints || []).forEach(point => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="kp-dot"></div><span>${point}</span>`;
+    kpList.appendChild(li);
+  });
+
+  const aiList = document.getElementById('action-items-list');
+  aiList.innerHTML = '';
+  (data.actionItems || []).forEach(item => {
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="ai-check"><i class="ti ti-check"></i></div><span>${item}</span>`;
+    aiList.appendChild(li);
+  });
+
+  const participants = data.participants || [];
+  const pList = document.getElementById('participants-list');
+  pList.innerHTML = '';
+  document.getElementById('participants-section').style.display = participants.length ? '' : 'none';
+  participants.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'participant-chip';
+    chip.innerHTML = `<i class="ti ti-user"></i>${p}`;
+    pList.appendChild(chip);
+  });
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetBtn() {
+  summarizeBtn.disabled = !selectedFile;
+  summarizeBtn.innerHTML = '<i class="ti ti-sparkles"></i> Summarize Meeting';
+}
+</script>
+</body>
+</html>
